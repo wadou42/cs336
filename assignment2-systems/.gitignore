@@ -1,0 +1,7 @@
+# 本目录专用规则；Python 通用规则见仓库根目录的 .gitignore。
+# 以下路径均相对于 assignment2-systems/。
+
+# test_and_make_submission.sh 产生的本地测试环境与产物
+/336_a2_test_venv/
+/test_results.xml
+/cs336-spring2024-assignment-2-submission.zip

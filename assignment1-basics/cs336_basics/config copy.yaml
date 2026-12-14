@@ -1,0 +1,30 @@
+train:
+  lr: 1.0e-3
+  lr_min: 1.0e-4
+  steps: 1000
+  warmup_step: 100
+  beta1: 0.9
+  beta2: 0.99
+  batch_size: 2
+  context_length: 1024
+  train_interval: 10
+  valid_interval: 50
+model:
+  d_model: 1600
+  d_ff: 4288
+  num_heads: 25
+  theta: 10000
+  vocab_size: 50257
+  context_length: 1024
+  num_layers: 48
+  device: "cuda:0"
+  dtype: float16
+optimizer:
+  warmup
+dataset:
+  path: "/home/wanghongqi/workspace/cs336/assignment1-basics/data/owt_valid.txt"
+  embedding_path: "data/owt_valid.bin"
+  vocab_size: 50257
+  special_tokens:
+    - "<|endoftext|>"
+  tokenizer_path: "output/tokenizer_dict.pt"

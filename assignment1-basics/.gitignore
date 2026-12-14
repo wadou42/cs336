@@ -1,0 +1,12 @@
+# 本目录专用规则；Python 通用规则见仓库根目录的 .gitignore。
+# 以下路径均相对于 assignment1-basics/。
+
+# BPE 训练语料（约 3.2 GB）
+/data/
+
+# 训练输出、tokenizer 缓存与手工备份目录
+# 覆盖 output/ 以及 output.<时间戳>.bak/ 这类目录
+/output*/
+
+# 训练生成的学习曲线图（含 .bak.png 备份）
+/loss_curve*.png
