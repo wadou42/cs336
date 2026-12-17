@@ -36,8 +36,10 @@ class Train:
         self.cfg = cfg
         self.logger = get_logger()
 
-    def eval(self, val_data, train_cfg):
+    def eval(self, train_cfg):
+        self.model.eval()
         valid_loss = []
+        val_data = np.memmap(self.cfg["dataset"]["embedded_val"])
         for step in range(train_cfg["steps"] // 100):
             x, y = data_loader(
                 val_data,
@@ -50,28 +52,30 @@ class Train:
         return sum(valid_loss) / len(valid_loss)
         
     def train(self):
-        data = np.memmap(self.cfg["dataset"]["embedding_path"], dtype=np.uint16)
-        data_size = len(data)
+        train_data = np.memmap(self.cfg["dataset"]["embedded_train"], dtype=np.uint16)
+        data_size = len(train_data)
         print(data_size)
-        train_data = data[: int(data_size * 0.99)]
-        val_data = data[int(data_size * 0.99) :]
+        # train_data = train_data[: int(data_size * 0.99)]
+        # val_data = train_data[int(data_size * 0.99) :]
         train_cfg = self.cfg["train"]
         
         train_loss = []
         valid_loss = []
         assert len(train_data) > train_cfg["context_length"], len(train_data)
         for step in range(train_cfg["steps"]):
+            self.model.train()
             x, y = data_loader(
                 train_data,
                 batch_size=train_cfg["batch_size"],
                 context_length=train_cfg["context_length"],
             )
             param = self.model.parameters()
-            gradient_clipping(params=param, max_l2_norm=10)
+            
             self.optimizer.zero_grad()
             pred = self.model(x)
             loss = cross_entropy(pred, y)
             loss.backward()
+            gradient_clipping(params=param, max_l2_norm=10)
             lr = get_cosine_lr_with_warmup(
                 step,
                 train_cfg["warmup_step"],
@@ -82,13 +86,17 @@ class Train:
             if step % self.cfg["train"]["train_interval"] == 0:
                 train_loss.append(loss.item())
             if step % self.cfg["train"]["valid_interval"] == 0:
-                valid_loss.append(self.eval(val_data=val_data, train_cfg=train_cfg))
+                valid_loss.append(self.eval(train_cfg=train_cfg))
                 self._plot(train_loss, valid_loss)
-                self.logger.info(f"step {step}: train_loss={train_loss:.4f}, valid_loss={valid_loss:.4f}, lr={lr:.4f}")
+                self.logger.info(f"step {step}: train_loss={loss.item():.4f}, valid_loss={valid_loss[-1]:.4f}, lr={lr:.4f}")
             for param_group in self.optimizer.param_groups:
                 param_group["lr"] = lr
             self.optimizer.step()
-        save_checkpoint(model=self.model, optimizer=self.optimizer, iteration=self.cfg["train"]["steps"], out="output/transformer.pt")
+        out_path = Path(self.cfg["train"]["weights_path"])
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        raw_model = getattr(self.model, "_orig_mod", self.model)
+        
+        save_checkpoint(model=raw_model, optimizer=self.optimizer, iteration=self.cfg["train"]["steps"], out=out_path)
         
         
 
@@ -136,7 +144,7 @@ def init(config_path):
     if not Path(dataset_cfg["tokenizer_path"]).exists():
         print("[Init] Build the tokenizer...")
         tokenizer_trainer = TokenizerTrainer(
-            input_path=dataset_cfg["path"],
+            input_path=dataset_cfg["train"],
             vocab_size=dataset_cfg["vocab_size"],
             special_tokens=dataset_cfg["special_tokens"],
         )
@@ -158,15 +166,24 @@ def init(config_path):
         vocab=tokenizer_state["vocab"], merge=tokenizer_state["merge"]
     )
 
-    if Path(dataset_cfg["embedding_path"]).exists():
+    if Path(dataset_cfg["embedded_train"]).exists():
         print("[Skip] The dataset has already been encoded")
     else:
-        print(f"[Init] Encoding the dataset {dataset_cfg['path']}")
+        print(f"[Init] Encoding the dataset {dataset_cfg['embedded_train']}")
         tokenizer.encode_file(
-            input_file=dataset_cfg["path"],
-            output_file=dataset_cfg["embedding_path"],
+            input_file=dataset_cfg["train"],
+            output_file=dataset_cfg["embedded_train"],
         )
 
+    if Path(dataset_cfg["embedded_val"]).exists():
+        print("[Skip] The dataset has already been encoded")
+    else:
+        print(f"[Init] Encoding the dataset {dataset_cfg['embedded_val']}")
+        tokenizer.encode_file(
+            input_file=dataset_cfg["val"],
+            output_file=dataset_cfg["embedded_val"],
+        )
+        
     model = Transformer(
         d_model=model_cfg["d_model"],
         d_ff=model_cfg["d_ff"],
@@ -178,7 +195,8 @@ def init(config_path):
         device=torch.device(model_cfg["device"]),
         dtype=getattr(torch, model_cfg["dtype"]),
     )
-
+    
+    model = torch.compile(model)
     optimizer = AdamW(params=model.parameters(), lr=1e-3, betas=(0.9, 0.99))
     return Train(model=model, tokenizer=tokenizer, optimizer=optimizer, cfg=cfg)
 

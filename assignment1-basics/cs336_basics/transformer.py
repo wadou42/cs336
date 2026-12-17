@@ -96,6 +96,5 @@ class Transformer(nn.Module):
         
         norm_x = self.ln_final(embed)
         return self.lm_head(norm_x)
-        # result = softmax(self.lm_head(norm_x), i = -1)
-        # return result
+
         
