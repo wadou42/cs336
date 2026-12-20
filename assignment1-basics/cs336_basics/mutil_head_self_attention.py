@@ -19,9 +19,8 @@ class MultiHeadSelfAtteention(nn.Module):
         if require_rope:
             if max_seq_len <= 0 or theta <=0:
                 raise ValueError(f"max_sqp_len and theta must greater than zero")
-            self.max_seq_len = max_seq_len
             self.theta = theta
-            self.rope = RoPE(theta=self.theta, d_k=self.d_k, max_seq_len=self.max_seq_len, device=self.device, dtype=self.dtype)
+            self.rope = RoPE(theta=self.theta, d_k=self.d_k, max_seq_len=max_seq_len, device=self.device, dtype=self.dtype)
             
 
         self.WQ = nn.Parameter(torch.empty([head_nums * self.d_k, d_model], device=self.device, dtype=self.dtype))
@@ -38,7 +37,7 @@ class MultiHeadSelfAtteention(nn.Module):
     def forward(self, x:torch.Tensor, token_position=None)->torch.Tensor:
         x = x.to(device=self.device)
         if token_position is None:
-            token_position = torch.range(0, self.max_seq_len, device=self.device, dtype=torch.int)
+            token_position = torch.range(0, x.shape[-1], device=self.device, dtype=torch.int)
         weights = torch.cat([self.WQ, self.WK, self.WV], dim=-2)
 
         QKV = torch.einsum("...i, ...oi-> ...o", x, weights)

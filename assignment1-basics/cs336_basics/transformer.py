@@ -22,6 +22,7 @@ class TransformerBlock(nn.Module):
         max_seq_len: int,
         device: torch.device | None,
         dtype: torch.dtype | None,
+        require_rope: bool = True,
         *args: Any,
         **kwargs: Any,
     ) -> None:
@@ -32,8 +33,7 @@ class TransformerBlock(nn.Module):
         self.attn = MultiHeadSelfAtteention(
             d_model=d_model,
             head_nums=num_heads,
-            # require_rope=True,
-            require_rope=False,
+            require_rope=require_rope,
             theta=theta,
             max_seq_len=max_seq_len,
             dtype=self.dtype,
@@ -90,11 +90,11 @@ class Transformer(nn.Module):
         
         
     def forward(self, x):
-        embed = self.token_embeddings(x)
+        x = self.token_embeddings(x)
         for block in self.layers:
-            embed = block(embed)
+            x = block(x)
         
-        norm_x = self.ln_final(embed)
+        norm_x = self.ln_final(x)
         return self.lm_head(norm_x)
 
         

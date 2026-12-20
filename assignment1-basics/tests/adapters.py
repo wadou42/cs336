@@ -140,7 +140,7 @@ def run_multihead_self_attention(
     in_features: Float[Tensor, " ... sequence_length d_model"],
 ) -> Float[Tensor, " ... sequence_length d_model"]:
     multiHeadSelfAtteention = MultiHeadSelfAtteention(
-        d_model=d_model, head_nums=num_heads
+        d_model=d_model, head_nums=num_heads,
     )
     multiHeadSelfAtteention.load_state_dict(
         {
