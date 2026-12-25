@@ -20,7 +20,7 @@ def dot_production(Q:torch.Tensor, K:torch.Tensor, V:torch.Tensor, mask:torch.Te
     if mask is not None:
         mask = mask.to(dtype=torch.bool, device=Q_K_dk.device)
         Q_K_dk = Q_K_dk.masked_fill(~mask, float("-inf"))
-    sf = softmax(Q_K_dk) 
+    sf = softmax(Q_K_dk)
     result = torch.einsum("...nm, ...mv->...nv", sf, V)
     return result
 
@@ -47,20 +47,20 @@ def gradient_clipping(params:Iterable[nn.Parameter], max_l2_norm:float, eps:floa
     if len(grads) > 0:
         total_norm = torch.linalg.vector_norm(torch.cat([g.reshape(-1) for g in grads]), ord=2)
     else:
-        return
-    
+        return 0.0
+
     if total_norm > max_l2_norm:
-    
         scale = max_l2_norm / (total_norm + eps)
         for g in grads:
             g.mul_(scale)
+    return float(total_norm.item())
 
 
 def data_loader(x:np.ndarray, batch_size:int, context_length:int, device:str="cuda:0"):
     random_start = np.random.randint(0, len(x) - context_length, size=(batch_size,))
     input = np.stack([x[i: i + context_length] for i in random_start])
     feature = np.stack([x[i + 1: i + context_length + 1] for i in random_start])
-    
+
     x_tensor = torch.from_numpy(input).to(device=device, dtype=torch.long)
     y_tensor = torch.from_numpy(feature).to(device=device, dtype=torch.long)
     return x_tensor, y_tensor
@@ -74,7 +74,7 @@ def save_checkpoint(model:nn.Module, optimizer: torch.optim.Optimizer, iteration
         "iteration": iteration
     }
     torch.save(stat, out)
-    
+
 def load_checkpoint(src, model:nn.Module, optimizer:torch.optim.Optimizer|None):
     state = torch.load(src)
     model.load_state_dict(state["model_state"])
@@ -84,10 +84,20 @@ def load_checkpoint(src, model:nn.Module, optimizer:torch.optim.Optimizer|None):
 
 def SiLU(x:torch.Tensor):
     return x / (1 + torch.exp(-x))
-    
+
+
+def cal_weight_norm(model: nn.Module):
+    assert isinstance(model, nn.Module)
+    norm = torch.stack([
+        p.detach().float().norm(2)
+        for p in model.parameters()
+    ]).norm(2)
+    return float(norm)
+
+
 
 if __name__ == "__main__":
     x = torch.range(0, 10, 1)
     print(softmax(x))
-    
-    
+
+
