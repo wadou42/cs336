@@ -14,6 +14,7 @@ from jaxtyping import Bool, Float, Int
 from torch import Tensor
 
 from cs336_basics.nn_utils import softmax
+import cs336_basics
 
 logger = logging.getLogger(__name__)
 
