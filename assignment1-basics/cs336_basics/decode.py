@@ -12,8 +12,9 @@ class Decoder:
             self.cfg = yaml.safe_load(cfg_f)
         self.tokenizer = self._init_tokenizer()
         self.model = self._init_model()
+        self.model.eval()
         self.end_word = self.tokenizer.encode("<|endoftext|>")[0]
-        
+
     def _init_tokenizer(self):
         tokenizer_state = torch.load(self.cfg["dataset"]["tokenizer_path"])
 
@@ -24,7 +25,7 @@ class Decoder:
 
     def _init_model(self):
         model_cfg = self.cfg["model"]
-        
+
         model = Transformer(
             d_model=model_cfg["d_model"],
             d_ff=model_cfg["d_ff"],
@@ -36,29 +37,30 @@ class Decoder:
             device=torch.device(model_cfg["device"]),
             dtype=getattr(torch, model_cfg["dtype"]),
         )
-        
+
         load_checkpoint(src="output/transformer.pt", model=model, optimizer=None)
         return model
-    
-    
+
+
     def decode(self, words: list|tuple)->str:
         return self.tokenizer.decode(words)
-    
+
     def generate(self, words: str, max_len:int = 100, temperature:float = 1.0, p:float = 1) -> str:
         result = []
         encoded_word = self.tokenizer.encode(words=words)
         for _ in range(max_len):
             new_word = self.generate_next(words=encoded_word, temperature=temperature, p=p)
             if new_word == self.end_word:
-                break 
+                break
             result.append(new_word)
             encoded_word.append(new_word)
         return self.decode(tuple(result))
-    
-    
+
+
     def generate_next(self, words, temperature=1.0, p=1.0) -> int:
+        temperature = max(temperature, 1e-8)
         device = torch.device(self.cfg["model"]["device"])
-        x = torch.tensor([words], dtype=torch.long, device=device)   # (1, seq_len)
+        x = torch.tensor([words[-self.cfg["model"]["context_length"]:]], dtype=torch.long, device=device)   # (1, seq_len)
         logits = self.model(x)[:, -1, :]                             # (1, vocab_size)
 
         if temperature == 0:
@@ -79,14 +81,8 @@ class Decoder:
             next_token = torch.multinomial(probs, num_samples=1)
 
         return int(next_token.item())
-    
+
 if __name__=="__main__":
     decoder = Decoder(config_file="/home/wanghongqi/workspace/cs336/assignment1-basics/cs336_basics/config.yaml")
-    print(decoder.generate("""Once upon a time there was a little boy named Ben. Ben loved to explore the world around him.
-He saw many amazing things, like beautiful vases that were on display in a store. One day, Ben
-was walking through the store when he came across a very special vase. When Ben saw it he was
-amazed! He said, “Wow, that is a really amazing vase! Can I buy it?” The shopkeeper smiled and
-said, “Of course you can. You can take it home and show all your friends how amazing it is!” So
-Ben took the vase home and he was so proud of it! He called his friends over and showed them
-the amazing vase. All his friends thought the vase was beautiful and couldn’t believe how lucky
-Ben was. And that’s how Ben found an amazing vase in the store!"""))
+    context = """Once upon a time there was a little boy named Ben. Ben loved to explore the world around him. He saw many amazing things, like beautiful vases that were on display in a store. One day, Ben was walking through the store when he came across a very special vase. When Ben saw it he was amazed! He said, “Wow, that is a really amazing vase! Can I buy it?” The shopkeeper smiled and said, “Of course you can. You can take it home and show all your friends how amazing it is!” So Ben took the vase home and he was so proud of it! He called his friends over and showed them the amazing vase. All his friends thought the vase was beautiful and couldn’t believe how lucky Ben was. And that’s how Ben found an amazing vase in the store!"""
+    print(decoder.generate(context))
