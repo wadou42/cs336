@@ -1,15 +1,16 @@
 train:
-  lr: 6.0e-4
-  lr_min: 6.0e-5
+  lr: 2.0e-3
+  lr_min: 2.0e-4
   steps: 10000
   warmup_step: 100
   beta1: 0.9
   beta2: 0.99
-  batch_size: 32
+  batch_size: 128
   grad_accum_steps: 4
   context_length: 256
   train_interval: 10
   valid_interval: 50
+  activation_interval: 100
   weights_path: "output/transformer_noraml.pt"
 model:
   d_model: 512
@@ -22,10 +23,10 @@ model:
   device: "cuda:0"
   dtype: float32
 dataset:
-  train: "/data/wanghongqi/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-train.txt"
-  embedded_train: "/data/wanghongqi/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-train.bin"
-  val: "/data/wanghongqi/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-valid.txt"
-  embedded_val: "/data/wanghongqi/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-valid.bin"
+  train: "/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-train.txt"
+  embedded_train: "/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-train.bin"
+  val: "/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-valid.txt"
+  embedded_val: "/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-valid.bin"
   vocab_size: 10000
   special_tokens:
     - "<|endoftext|>"

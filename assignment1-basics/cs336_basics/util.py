@@ -8,13 +8,13 @@ def get_dtype_default()->torch.dtype:
     return torch.float32
 
 import logging
-import sys
+import sys, os
 from pathlib import Path
 
 
 def get_logger(
     name: str = "cs336",
-    log_file: str | Path | None = None,
+    log_file: os.PathLike | None = None,
     level: int = logging.INFO,
 ) -> logging.Logger:
     """创建并返回一个 logger。可重复调用，不会重复添加 handler。"""
