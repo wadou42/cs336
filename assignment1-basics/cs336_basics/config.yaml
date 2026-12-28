@@ -23,10 +23,10 @@ model:
   device: "cuda:0"
   dtype: float32
 dataset:
-  train: "/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-train.txt"
-  embedded_train: "/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-train.bin"
-  val: "/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-valid.txt"
-  embedded_val: "/workspace/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-valid.bin"
+  train: "data/TinyStoriesV2-GPT4-train.txt"
+  embedded_train: "data/TinyStoriesV2-GPT4-train.bin"
+  val: "data/TinyStoriesV2-GPT4-valid.txt"
+  embedded_val: "data/TinyStoriesV2-GPT4-valid.bin"
   vocab_size: 10000
   special_tokens:
     - "<|endoftext|>"

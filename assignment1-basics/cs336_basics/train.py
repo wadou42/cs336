@@ -264,8 +264,10 @@ def init(config_path, lr:float|None = None, batch_size:int|None = None):
 
 
 if __name__ == "__main__":
-    batch_size = [32, 64, 128, 256]
-    lrs = [5e-3, 3.0e-3, 2e-3, 1e-3, 5e-4, 1.0e-4]
+    # batch_size = [32, 64, 128, 256]
+    # lrs = [5e-3, 3.0e-3, 2e-3, 1e-3, 5e-4, 1.0e-4]
+    batch_size = [256]
+    lrs = [2e-3]
     for b in batch_size:
         for lr in lrs:
             train = init(config_path="cs336_basics/config.yaml", lr = lr, batch_size = b)

@@ -168,7 +168,7 @@ def get_parameter(mode: str)->tuple:
     elif mode == "large":
         d_model, num_layers, num_heads, d_ff=1280, 36, 20, 5120
     elif mode == "xl":
-        d_model, num_layers, num_heads, d_ff=2560, 10240, 32, 32
+        d_model, num_layers, num_heads, d_ff=2560, 32, 32, 10240
     else:
         d_model, num_layers, num_heads, d_ff=768, 12, 12, 3076
     return d_model, num_layers, num_heads, d_ff
